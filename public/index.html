@@ -48,6 +48,7 @@ function draw(){
     else h=`<div class="card">${head()}<h2>${tx(esc(S.q.text))}</h2><div class="os">${opts(0)}</div><div class="m">Odpovědělo ${S.done} / ${S.np}</div>`+
       (S.phase==='question'?`<button class="p" onclick="act('end')">Ukončit otázku a ukázat odpověď</button><button class="s" onclick="act('next')">Přeskočit na další</button>`:`<button class="p" onclick="act('next')">${S.qi+1<S.n?'Další otázka':'Zobrazit výsledky'}</button>`)+`</div><div class="card"><h2>Průběžné pořadí</h2>${rk(S.rank)}</div>`;
     $('bar').style.display=!S.err&&S.phase==='lobby'?'':'none';
+    $('calcs').style.display=!S.err&&(S.phase==='question'||S.phase==='reveal')?'':'none';
   }else{
     if(S.phase==='none'){h=`<div class="card"><h2>Přihlášení</h2><input id="nm" maxlength="20" placeholder="Jméno"> <button class="p" onclick="join()">Vstoupit</button></div>`;
       if(!tried&&localStorage.nm){tried=1;$('nm')&&0;fetch('/api/join',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:localStorage.nm})}).then(r=>r.json()).then(r=>{if(r.id){id=r.id;localStorage.id=id}})}}
@@ -61,7 +62,7 @@ function draw(){
 }
 setInterval(()=>{const t=$('tm');if(!t||!S||S.phase!=='question')return;const el=(Date.now()-off)/1000;
   t.textContent=el<S.limit?'zbývá '+Math.ceil(S.limit-el)+' s':'po limitu (správná odpověď = 500 b.)'},250);
-if(!T){
+{
   $('calcs').innerHTML=`<div class="m" style="margin-bottom:8px">Záporné číslo: klepněte do pole a stiskněte <button class="t" style="margin:0" onpointerdown="event.preventDefault()" onclick="neg()">± znaménko</button></div><details open><summary>Kalkulačka: mocnina</summary><div class="row"><label>základ<input id="pb"></label><label>exponent<input id="pe"></label>=<div class="res" id="pr">…</div></div><button class="t" onclick="$('pb').value='e';calc()">vložit e jako základ</button></details>
 <details open><summary>Kalkulačka: logaritmus</summary><div class="row">log<label>základ<input id="lb"></label><label>argument<input id="la"></label>=<div class="res" id="lr">…</div></div><button class="t" onclick="$('lb').value='e';calc()">vložit e jako základ</button></details>
 <details open><summary>Kalkulačka: dvě čísla a, b</summary><div class="row"><label>a<input id="ia"></label><label>b<input id="ib"></label></div><div class="g"><div>a + b<span class="res" id="rs">…</span></div><div>a − b<span class="res" id="rd">…</span></div><div>a · b<span class="res" id="rp">…</span></div><div>a : b<span class="res" id="rq">…</span></div></div></details>`;
