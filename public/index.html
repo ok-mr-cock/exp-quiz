@@ -62,11 +62,13 @@ function draw(){
 setInterval(()=>{const t=$('tm');if(!t||!S||S.phase!=='question')return;const el=(Date.now()-off)/1000;
   t.textContent=el<S.limit?'zbývá '+Math.ceil(S.limit-el)+' s':'po limitu (správná odpověď = 500 b.)'},250);
 if(!T){
-  $('calcs').innerHTML=`<details open><summary>Kalkulačka: mocnina</summary><div class="row"><label>základ<input id="pb"></label><label>exponent<input id="pe"></label>=<div class="res" id="pr">…</div></div><button class="t" onclick="$('pb').value='e';calc()">vložit e jako základ</button></details>
+  $('calcs').innerHTML=`<div class="m" style="margin-bottom:8px">Záporné číslo: klepněte do pole a stiskněte <button class="t" style="margin:0" onpointerdown="event.preventDefault()" onclick="neg()">± znaménko</button></div><details open><summary>Kalkulačka: mocnina</summary><div class="row"><label>základ<input id="pb"></label><label>exponent<input id="pe"></label>=<div class="res" id="pr">…</div></div><button class="t" onclick="$('pb').value='e';calc()">vložit e jako základ</button></details>
 <details open><summary>Kalkulačka: logaritmus</summary><div class="row">log<label>základ<input id="lb"></label><label>argument<input id="la"></label>=<div class="res" id="lr">…</div></div><button class="t" onclick="$('lb').value='e';calc()">vložit e jako základ</button></details>
 <details open><summary>Kalkulačka: dvě čísla a, b</summary><div class="row"><label>a<input id="ia"></label><label>b<input id="ib"></label></div><div class="g"><div>a + b<span class="res" id="rs">…</span></div><div>a − b<span class="res" id="rd">…</span></div><div>a · b<span class="res" id="rp">…</span></div><div>a : b<span class="res" id="rq">…</span></div></div></details>`;
-  document.querySelectorAll('#calcs input').forEach(i=>{i.inputMode='decimal';i.autocomplete='off';i.oninput=calc});
+  document.querySelectorAll('#calcs input').forEach(i=>{i.inputMode='decimal';i.autocomplete='off';i.oninput=calc;i.onfocus=()=>cur=i});
 }
+let cur=null;
+function neg(){if(!cur)return;const v=cur.value.trim();cur.value=/^[-−]/.test(v)?v.slice(1):'-'+v;calc();cur.focus()}
 const num=s=>{s=s.trim().toLowerCase().replace(',','.').replace('−','-');return s===''?null:s==='e'?Math.E:isFinite(s)?+s:NaN},f7=v=>String(+v.toPrecision(7)).replace('.',',');
 function out(i,t,e){const o=$(i);o.textContent=t;o.className='res'+(e?' err':'')}
 function two(x,y,i,fn){const a=num($(x).value),b=num($(y).value);if(a===null||b===null)return out(i,'…');if(isNaN(a)||isNaN(b))return out(i,'Zadejte číslo',1);const r=fn(a,b);typeof r=='string'?out(i,r,1):out(i,f7(r))}
