@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Exponenciální kvíz</title>
+<style>
+:root{--bg:#f4f1fb;--c:#fff;--tx:#1d1b2e;--m:#6b6882;--p:#5b3fd1;--l:#d9d4ee;--r:#efeafc;--err:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#15131f;--c:#201d30;--tx:#eeebfa;--m:#a29fbb;--p:#9b86ff;--l:#3a3555;--r:#2a2640;--err:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.w{max-width:560px;margin:0 auto}.card,details,#bar{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+h2{margin:0 0 8px;font-size:1.1rem}.m{color:var(--m);font-size:.85rem}
+.os{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.o{border:0;border-radius:10px;color:#fff;font:600 1rem inherit;padding:14px 8px;min-height:56px}
+.a{background:#e21b3c}.b{background:#1368ce}.c{background:#d89e00}.d{background:#26890c}
+.dim{opacity:.3}.good{outline:4px solid var(--tx)}.mine{box-shadow:inset 0 0 0 3px #fff}
+button.p,button.s{border:0;border-radius:10px;background:var(--p);color:#fff;padding:12px 16px;font:600 1rem inherit;margin:4px 4px 0 0}
+button.s{background:var(--m)}button.t{border:1.5px solid var(--p);background:none;color:var(--p);border-radius:10px;padding:8px 12px;font-weight:600;margin-top:8px}
+input{font-size:1.05rem;padding:10px;border:1.5px solid var(--l);border-radius:10px;background:var(--bg);color:var(--tx);width:100%;max-width:120px;text-align:center}
+#nm,#pw{max-width:220px;text-align:left}#lim{max-width:90px}
+summary{font-weight:700;cursor:pointer}.row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:10px;font-size:1.05rem}
+label{display:flex;flex-direction:column;font-size:.7rem;color:var(--m)}
+.res{min-width:90px;padding:10px;border-radius:10px;background:var(--r);color:var(--p);text-align:center}.res.err{color:var(--err);font-size:.8rem;text-align:left}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-size:.75rem;color:var(--m)}.g .res{display:block;margin-top:3px;font-size:1rem}
+ol{margin:6px 0 0;padding-left:24px}li{padding:2px 0}
+</style></head><body><div class="w">
+<div id="bar" style="display:none">Limit na otázku: <input id="lim" type="number" value="120" min="10"> s</div>
+<div id="main"></div><div id="calcs" style="display:none"></div></div>
+<script>
+const T=location.pathname.startsWith('/ucitel'),$=i=>document.getElementById(i),L='ABCD';
+let S=null,off=0,last='',pw=sessionStorage.pw||'',id=localStorage.id||'',tried=0;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),tx=s=>s.replace(/\^\{([^}]*)\}/g,'<sup>$1</sup>');
+async function api(u,b){const r=await fetch(u,{method:b?'POST':'GET',headers:{'content-type':'application/json','x-pw':pw},body:b?JSON.stringify(b):undefined});return r.json()}
+async function poll(){try{S=await api(T?'/api/teacher':'/api/state?id='+id);off=Date.now()-(S.el||0)*1000;draw()}catch(e){}setTimeout(poll,1000)}
+async function join(){const name=$('nm').value.trim();if(!name)return;const r=await api('/api/join',{name});if(r.id){id=r.id;localStorage.id=id;localStorage.nm=name;poll0()}}
+function poll0(){api('/api/state?id='+id).then(s=>{S=s;off=Date.now()-(s.el||0)*1000;draw()})}
+function setpw(){pw=$('pw').value;sessionStorage.pw=pw;poll0t()}
+function poll0t(){api('/api/teacher').then(s=>{S=s;draw()})}
+const act=(a)=>api('/api/act',{a,limit:$('lim').value}).then(()=>T?poll0t():0);
+function ans(i){S.choice=i;draw();api('/api/answer',{id,c:i})}
+const rk=(a,n)=>'<ol>'+a.slice(0,n||999).map(x=>`<li>${esc(x.name)} <b>${x.score}</b>${T&&S.phase==='question'&&x.done?' ✔':''}</li>`).join('')+'</ol>';
+const opts=click=>S.q.opts.map((o,i)=>{const rv=S.phase==='reveal';return `<button class="o ${'abcd'[i]}${rv?(i===S.ok?' good':' dim'):''}${S.choice===i?' mine':''}" ${click&&S.choice==null&&!rv?`onclick="ans(${i})"`:'disabled'}>${L[i]}) ${esc(o)}${S.ok===i?' ✓':''}${T&&rv?' ('+S.cnt[i]+')':''}</button>`}).join('');
+const head=()=>`<div class="m">Otázka ${S.qi+1} / ${S.n} · <span id="tm"></span></div>`;
+function draw(){
+  let h='';
+  if(T){
+    if(S.err)h=`<div class="card"><h2>Učitel</h2><input id="pw" type="password" placeholder="Heslo"> <button class="p" onclick="setpw()">Vstoupit</button></div>`;
+    else if(S.phase==='lobby')h=`<div class="card"><h2>Přihlášení žáci (${S.np})</h2><p>${S.rank.map(x=>esc(x.name)).join(', ')||'Zatím nikdo.'}</p><button class="p" onclick="act('start')" ${S.np?'':'disabled'}>Spustit hru</button></div>`;
+    else if(S.phase==='end')h=`<div class="card"><h2>Konec hry – výsledky</h2>${rk(S.rank)}<button class="p" onclick="act('reset')">Nová hra</button></div>`;
+    else h=`<div class="card">${head()}<h2>${tx(esc(S.q.text))}</h2><div class="os">${opts(0)}</div><div class="m">Odpovědělo ${S.done} / ${S.np}</div>`+
+      (S.phase==='question'?`<button class="p" onclick="act('end')">Ukončit otázku a ukázat odpověď</button><button class="s" onclick="act('next')">Přeskočit na další</button>`:`<button class="p" onclick="act('next')">${S.qi+1<S.n?'Další otázka':'Zobrazit výsledky'}</button>`)+`</div><div class="card"><h2>Průběžné pořadí</h2>${rk(S.rank)}</div>`;
+    $('bar').style.display=!S.err&&S.phase==='lobby'?'':'none';
+  }else{
+    if(S.phase==='none'){h=`<div class="card"><h2>Přihlášení</h2><input id="nm" maxlength="20" placeholder="Jméno"> <button class="p" onclick="join()">Vstoupit</button></div>`;
+      if(!tried&&localStorage.nm){tried=1;$('nm')&&0;fetch('/api/join',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:localStorage.nm})}).then(r=>r.json()).then(r=>{if(r.id){id=r.id;localStorage.id=id}})}}
+    else if(S.phase==='lobby')h=`<div class="card"><h2>${esc(S.name)}</h2>Počkej, až učitel spustí hru.<p class="m">Přihlášeno: ${S.np}</p></div>`;
+    else if(S.phase==='end')h=`<div class="card"><h2>Konec hry</h2>Tvoje pořadí: <b>${S.rank}.</b> z ${S.np} · body: <b>${S.score}</b>${rk(S.top)}</div>`;
+    else{const rv=S.phase==='reveal';h=`<div class="card">${head()}<h2>${tx(esc(S.q.text))}</h2><div class="os">${opts(1)}</div>`+
+      (rv?`<div>Body: <b>${S.score}</b> (+${S.gain}) · pořadí ${S.rank}. z ${S.np}</div>${rk(S.top)}`:S.choice!=null?'<div class="m">Odpověď odeslána.</div>':'')+`</div>`}
+    $('calcs').style.display=S.phase==='question'?'':'none';
+  }
+  if(h!==last){$('main').innerHTML=last=h}
+}
+setInterval(()=>{const t=$('tm');if(!t||!S||S.phase!=='question')return;const el=(Date.now()-off)/1000;
+  t.textContent=el<S.limit?'zbývá '+Math.ceil(S.limit-el)+' s':'po limitu (správná odpověď = 500 b.)'},250);
+if(!T){
+  $('calcs').innerHTML=`<details open><summary>Kalkulačka: mocnina</summary><div class="row"><label>základ<input id="pb"></label><label>exponent<input id="pe"></label>=<div class="res" id="pr">…</div></div><button class="t" onclick="$('pb').value='e';calc()">vložit e jako základ</button></details>
+<details open><summary>Kalkulačka: logaritmus</summary><div class="row">log<label>základ<input id="lb"></label><label>argument<input id="la"></label>=<div class="res" id="lr">…</div></div><button class="t" onclick="$('lb').value='e';calc()">vložit e jako základ</button></details>
+<details open><summary>Kalkulačka: dvě čísla a, b</summary><div class="row"><label>a<input id="ia"></label><label>b<input id="ib"></label></div><div class="g"><div>a + b<span class="res" id="rs">…</span></div><div>a − b<span class="res" id="rd">…</span></div><div>a · b<span class="res" id="rp">…</span></div><div>a : b<span class="res" id="rq">…</span></div></div></details>`;
+  document.querySelectorAll('#calcs input').forEach(i=>{i.inputMode='decimal';i.autocomplete='off';i.oninput=calc});
+}
+const num=s=>{s=s.trim().toLowerCase().replace(',','.').replace('−','-');return s===''?null:s==='e'?Math.E:isFinite(s)?+s:NaN},f7=v=>String(+v.toPrecision(7)).replace('.',',');
+function out(i,t,e){const o=$(i);o.textContent=t;o.className='res'+(e?' err':'')}
+function two(x,y,i,fn){const a=num($(x).value),b=num($(y).value);if(a===null||b===null)return out(i,'…');if(isNaN(a)||isNaN(b))return out(i,'Zadejte číslo',1);const r=fn(a,b);typeof r=='string'?out(i,r,1):out(i,f7(r))}
+function calc(){
+  two('pb','pe','pr',(b,x)=>b<0&&!Number.isInteger(x)?'Záporný základ nejde':b===0&&x<=0?'0 na ≤ 0 nejde':isFinite(Math.pow(b,x))?Math.pow(b,x):'Příliš velké číslo');
+  two('lb','la','lr',(b,a)=>b<=0||b===1?'Základ musí být > 0 a ≠ 1':a<=0?'Argument musí být > 0':Math.log(a)/Math.log(b));
+  two('ia','ib','rs',(a,b)=>a+b);two('ia','ib','rd',(a,b)=>a-b);two('ia','ib','rp',(a,b)=>a*b);two('ia','ib','rq',(a,b)=>b===0?'Dělení nulou nejde':a/b);
+}
+poll();
+</script></body></html>
