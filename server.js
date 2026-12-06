@@ -25,7 +25,7 @@ http.createServer(async(req,res)=>{
     const s=common(),r=rank();s.name=p.name;s.choice=p.cur?p.cur.c:null;s.score=p.shown;s.gain=p.gain;s.rank=r.indexOf(p)+1;
     s.top=r.slice(0,G.phase==='end'?10:5).map(x=>({name:x.name,score:x.shown}));if(G.phase==='reveal')s.ok=q().ok;return send(res,s)}
   if(pth==='/api/teacher'){if(!auth)return send(res,{err:1});const s=common();
-    if(s.q)s.ok=q().ok;s.done=P().filter(p=>p.cur).length;s.cnt=[0,1,2,3].map(i=>P().filter(p=>p.cur&&p.cur.c===i).length);
+    if(G.phase==='reveal')s.ok=q().ok;s.done=P().filter(p=>p.cur).length;s.cnt=[0,1,2,3].map(i=>P().filter(p=>p.cur&&p.cur.c===i).length);
     s.rank=rank().map(x=>({name:x.name,score:x.shown,done:!!x.cur}));return send(res,s)}
   if(pth==='/api/act'){if(!auth)return send(res,{err:1});const b=await body(req),a=b.a;
     if(a==='start'&&G.phase==='lobby'){G.limit=Math.max(10,+b.limit||120);G.qs=generate();startQ()}
